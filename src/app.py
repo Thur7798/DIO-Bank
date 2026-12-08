@@ -1,28 +1,25 @@
-from flask import Flask, request, url_for
+from flask import Flask
 
-app = Flask(__name__)
 
-@app.route("/<usuario>/<int:idade>")
-def hello_world(usuario, idade):
-    return {
-        'nome': usuario,
-        'idade': idade
-    }
+def create_app(test_config=None):
+    # create and configure the app
+    app = Flask(__name__, instance_relative_config=True)
+    app.config.from_mapping(
+        SECRET_KEY='dev',
+        DATABASE='diobank.sqlite',
+    )
 
-@app.route("/bemvindo")
-def bem_vindo():
-    return {
-        "message": "Olá mundo"
-    }
-
-@app.route("/about", methods=["GET", "POST"])
-def about():
-    if request.method == "POST":
-        return "<p>Você enviou um POST para a página About!</p>"
+    if test_config is None:
+        # load the instance config, if it exists, when not testing
+        app.config.from_pyfile('config.py', silent=True)
     else:
-        return "<p>Você acessou a página About via GET!</p>"
+        # load the test config if passed in
+        app.config.from_mapping(test_config)
+    @app.route('/')
+    def hello():
+        return "<h1>Vai Corinthians!</h1>"
 
-with app.test_request_context():
-    print(url_for('hello_world', usuario='João', idade=30))
-    print(url_for('bem_vindo'))
-    print(url_for('about'))
+    from . import db
+    db.init_app(app)
+
+    return app
