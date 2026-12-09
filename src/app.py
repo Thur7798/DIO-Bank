@@ -7,20 +7,24 @@ from flask import Flask, current_app
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
 from datetime import datetime
+from flask_migrate import Migrate
+
 
 
 class Base(DeclarativeBase):
   pass
 
 db = SQLAlchemy(model_class=Base)
+migrate = Migrate()
 
 
 class User(db.Model):
     id: Mapped[int] = mapped_column(sa.Integer, primary_key=True)
     username: Mapped[str] = mapped_column(sa.String(80), unique=True, nullable=False)
+    active: Mapped[bool] = mapped_column(sa.Boolean, default=True)
 
     def __repr__(self) -> str:
-        return f"User(id={self.id!r}, username={self.username!r})"
+        return f"User(id={self.id!r}, username={self.username!r}, active={self.active!r})"
     
 class Post(db.Model):
     id: Mapped[int] = mapped_column(sa.Integer, primary_key=True)
@@ -66,6 +70,7 @@ def create_app(test_config=None):
 
     #initialize extensions
     db.init_app(app)
+    migrate.init_app(app, db)
 
     from src.controllers import user, post
     app.register_blueprint(user.app)
