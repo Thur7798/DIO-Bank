@@ -67,4 +67,8 @@ def create_app(test_config=None):
     #initialize extensions
     db.init_app(app)
 
+    from src.controllers import user, post
+    app.register_blueprint(user.app)
+    
+
     return app
