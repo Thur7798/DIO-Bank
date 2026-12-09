@@ -1,4 +1,46 @@
-from flask import Flask
+import os
+import click
+
+import sqlalchemy as sa
+from sqlalchemy.orm import Mapped, mapped_column
+from flask import Flask, current_app
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import DeclarativeBase
+from datetime import datetime
+
+
+class Base(DeclarativeBase):
+  pass
+
+db = SQLAlchemy(model_class=Base)
+
+
+class User(db.Model):
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(sa.String(80), unique=True, nullable=False)
+
+    def __repr__(self) -> str:
+        return f"User(id={self.id!r}, username={self.username!r})"
+    
+class Post(db.Model):
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True)
+    title: Mapped[str] = mapped_column(sa.String(120), nullable=False)
+    body: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    created: Mapped[datetime] = mapped_column(sa.DateTime, nullable=False, server_default=sa.func.now())
+    author_id: Mapped[int] = mapped_column(sa.Integer, sa.ForeignKey('user.id'), nullable=False)
+
+    def __repr__(self) -> str:
+        return f"Post(id={self.id!r}, title={self.title!r}, author_id={self.author_id!r})"
+
+@click.command('init-db')
+def init_db_command():
+    """Clear the existing data and create new tables."""
+
+    global db
+    with current_app.app_context():
+        db.create_all()
+
+    click.echo('Initialized the database.')
 
 
 def create_app(test_config=None):
@@ -6,7 +48,7 @@ def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
         SECRET_KEY='dev',
-        DATABASE='diobank.sqlite',
+        SQLALCHEMY_DATABASE_URI='sqlite:///dio_bank.sqlite',
     )
 
     if test_config is None:
@@ -19,7 +61,10 @@ def create_app(test_config=None):
     def hello():
         return "<h1>Vai Corinthians!</h1>"
 
-    from . import db
+    #register cli commands
+    app.cli.add_command(init_db_command)
+
+    #initialize extensions
     db.init_app(app)
 
     return app
